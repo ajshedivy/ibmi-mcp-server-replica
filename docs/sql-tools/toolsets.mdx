@@ -4,7 +4,7 @@ description: "Complete reference for organizing SQL tools into logical groups us
 ---
 
 <Info>
-**Official Schema**: See the [JSON Schema definition](https://github.com/IBM/ibmi-mcp-server/blob/main/server/src/ibmi-mcp-server/schemas/json/sql-tools-config.json) for the authoritative toolset configuration specification.
+**Official Schema**: See the [JSON Schema definition](https://github.com/IBM/ibmi-mcp-server/blob/main/packages/server/src/ibmi-mcp-server/schemas/json/sql-tools-config.json) for the authoritative toolset configuration specification.
 </Info>
 
 Toolsets organize related tools into logical groups that can be discovered, filtered, and deployed together. They provide a way to structure large collections of tools by functional area, business domain, or use case.
@@ -16,7 +16,6 @@ Toolsets are named collections of tools that share a common purpose or domain. T
 - **Selective loading** - Load only the tools you need
 - **Logical organization** - Group related capabilities together
 - **Discoverability** - Help AI agents find relevant tools
-- **Access control** - Manage permissions by toolset
 - **Deployment flexibility** - Deploy different toolsets to different environments
 
 <Note>
@@ -439,6 +438,8 @@ npx -y @ibm/ibmi-mcp-server@latest --tools tools/
 # Load directory with specific toolsets
 npx -y @ibm/ibmi-mcp-server@latest --tools tools/ --toolsets performance_monitoring,security_audit
 ```
+
+A name passed to `--toolsets` (or `SELECTED_TOOLSETS`) that no loaded file defines stops the server at startup: `Unknown toolsets requested: <names>. Available toolsets: <names>`. Run `--list-toolsets` to see the names.
 
 ---
 

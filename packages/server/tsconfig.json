@@ -1,0 +1,58 @@
+{
+  "compilerOptions": {
+    // Target modern JavaScript
+    "target": "ES2022",
+
+    // Use modern Node.js module system
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Path Aliases (resolved relative to this tsconfig.json — no baseUrl, deprecated in TS 6)
+    "paths": {
+      "@/types-global/*": ["./src/types-global/*"],
+      "@/utils/*": ["./src/utils/*"],
+      "@/mcp-server/*": ["./src/mcp-server/*"],
+      "@/ibmi-mcp-server/*": ["./src/ibmi-mcp-server/*"],
+      "@/*": ["./src/*"]
+    },
+
+    // Enable all strict type checking
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+
+    // Module interop for CommonJS compatibility
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
+    // Output configuration
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+
+    // Skip type checking of declaration files
+    "skipLibCheck": true,
+
+    // Ensure consistent file naming
+    "forceConsistentCasingInFileNames": true,
+
+    // Node.js specific
+    "lib": ["ES2022"],
+    "types": ["node"],
+
+    // Error on unused locals and parameters
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Ensure void returns are handled
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Modern resolution features
+    "resolveJsonModule": true,
+    "allowJs": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
+}

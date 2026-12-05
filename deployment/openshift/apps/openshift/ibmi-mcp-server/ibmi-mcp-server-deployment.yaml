@@ -16,23 +16,33 @@ spec:
       containers:
         - name: ibmi-mcp-server
           image: image-registry.openshift-image-registry.svc:5000/NAMESPACE_PLACEHOLDER/ibmi-mcp-server
-          command: ["node"]
-          args: ["/usr/src/app/dist/index.js"]
           ports:
             - containerPort: 3010
           envFrom:
-            - configMapRef:
+            - secretRef:
                 name: ibmi-mcp-server-env
           readinessProbe:
             httpGet:
               path: /healthz
               port: 3010
+              # kubelet sets Host to the pod IP, which the DNS rebinding
+              # guard rejects (pod IPs are dynamic, so allowlisting them is
+              # not viable). Override the probe's Host instead.
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /healthz
               port: 3010
+              # kubelet sets Host to the pod IP, which the DNS rebinding
+              # guard rejects (pod IPs are dynamic, so allowlisting them is
+              # not viable). Override the probe's Host instead.
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 15
             periodSeconds: 20
           securityContext:
@@ -43,10 +53,12 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           volumeMounts:
+            # The image's working directory is /app, so relative paths such as
+            # IBMI_AUTH_PRIVATE_KEY_PATH=secrets/private.pem resolve to these mounts.
             - name: tools
-              mountPath: /usr/src/app/tools
+              mountPath: /app/tools
             - name: secrets
-              mountPath: /usr/src/app/secrets
+              mountPath: /app/secrets
               readOnly: true
       volumes:
         - name: tools

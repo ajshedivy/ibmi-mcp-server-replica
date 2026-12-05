@@ -82,7 +82,7 @@ This directory contains pre-built tool configurations organized by category:
 | [**performance/**](performance/) | Performance Monitoring | System performance metrics and resource utilization | System status, active jobs, memory pools, HTTP server stats |
 | [**developer/**](developer/) | Development Tools | Object statistics and dependency analysis for developers | Recently used objects, stale object detection, dependency tracking |
 
-> **💡 Quick Start:** Use `--list-toolsets` to see all available toolsets:
+> **💡 Quick Start:** Use `--list-toolsets` to see all available toolsets. The files in this directory share one identical `ibmi-system` source definition, which the server merges. Listing needs no connection settings; to start the server with these files, `DB2i_HOST`, `DB2i_USER` and `DB2i_PASS` must be set, because the files reference them:
 > ```bash
 > npx -y @ibm/ibmi-mcp-server@latest --list-toolsets --tools tools
 > ```
@@ -94,11 +94,21 @@ Below is an overview of the structure and purpose of each section.
 The `sources` section defines database connection details. Each source includes:
 - `host`: IBM i system hostname or IP
 - `user`: Database user
-- `password`: User password
-- `port`: Database port (default: 8076)
+- `password`: User password (Mapepire daemon)
+- `port`: Mapepire daemon port (default: 8076)
 - `ignore-unauthorized`: Whether to ignore SSL certificate errors
+- `ssh-key`: Path to an SSH private key. The source then connects over SSH instead of the Mapepire daemon, to its own `host` as its own `user`, and needs no `password`
+- `ssh-host-key-sha256`: Expected SSH host key fingerprint of the host (recommended with `ssh-key`)
 
-> `host`, `user`, and `password` are REQUIRED for each source.
+> `host` and `user` are REQUIRED for each source, with one credential: `password`, or an SSH key (`ssh-key` on the source, or `DB2i_SSH_KEY` in the environment, which applies to every source). See the [SSH transport docs](../docs/configuration.mdx#ssh-transport). Besides the keys above a source accepts only `jdbc-options`; any other key is an error.
+
+Rules the server applies when it loads tool files:
+
+- **`${VAR}`** is replaced after the YAML is parsed, inside string values only (not in keys or comments). There is no default-value syntax. A referenced variable that is not set fails the load: `environment variable(s) not set: DB2i_HOST` (`--list-toolsets` lists without it). Because the result is always a string, `ignore-unauthorized` must be written as `true` or `false`, not as `${VAR}`.
+- **Unknown keys are errors** in the root, `sources`, `tools`, `parameters`, `security` and `toolsets` (for example `Unrecognized key: "prot"`). `jdbc-options`, `annotations` and `metadata` accept extra keys.
+- **The same source in several files** merges when the definitions are identical. Different definitions are an error naming both files, unless `YAML_ALLOW_DUPLICATE_SOURCES=true` (the last file in sorted path order then wins).
+- **Loading is all-or-nothing.** One file that fails to parse or validate stops the server (`Invalid tool configuration in <file>: <problems>`). On auto-reload the error is logged and the previous tools stay.
+- **`--tools` / `TOOLS_YAML_PATH`** take a file, a directory (searched recursively) or a glob pattern such as `'tools/**/*.yaml'`.
 
 Example:
 ```yaml
@@ -110,17 +120,17 @@ sources:
     port: 8076
     ignore-unauthorized: true
 ```
-> The environment variables DB2i_HOST, DB2i_USER, DB2i_PASS, and DB2i_PORT can be set in the server .env file.
+> Set `DB2i_HOST`, `DB2i_USER`, and `DB2i_PASS` in the server `.env` file (or reference them in YAML as `${DB2i_*}`). **`DB2i_PORT`** applies to the singleton pool (built-in tools, CLI) and to YAML sources that use `port: ${DB2i_PORT}`; the shipped examples above use literal `port: 8076`, so changing `.env` alone does not retarget YAML tools unless you switch to `${DB2i_PORT}` or edit the port value. Use hostname-only values for `DB2i_HOST` — do not embed `:port` in the host.
 
 ## Tools
 
 The `tools` section defines the actions that your agent can take. you can configure what system that the tool runs against, the SQL query to execute, parameters, security settings, etc.
 
 Each tools requires:
-- `name`: Unique tool name
+- `name`: Unique tool name. It must not be the name of an enabled built-in tool (`describe_sql_object`; `execute_sql` with `--execute-sql`; `list_schemas`, `list_tables_in_schema`, `get_table_columns`, `get_related_objects`, `validate_query` with `--builtin-tools`), or the server refuses to start
 - `source`: Source to use for database connection
 - `description`: Description of the tool's purpose
-- `statement`: SQL statement to execute
+- `statement`: SQL statement to execute. Required and must not be blank
 
 Optional fields:
 - `enabled`: Whether the tool should be registered (default: `true`)
@@ -265,7 +275,7 @@ parameters:
     maxLength: 10
 ```
 
-**Example 4: String with Enum Values** *(from object-statistics-dev.yaml)*
+**Example 4: String with Enum Values**
 ```yaml
 parameters:
   - name: sql_object_type
@@ -530,6 +540,12 @@ statement: |
   ORDER BY library_name
 ```
 
+**Binding rules:**
+- An omitted optional parameter without a `default` binds SQL `NULL`, so the pattern above works. A parameter with a `default` is never `NULL`.
+- Use named markers (`:name`) only. A statement that mixes `:name` and `?` is rejected when the file is loaded.
+- A `:name` in the statement that has no value is an error: `No value for parameter ':<name>'`.
+- An array parameter must contain at least one value. Each occurrence expands to one marker per element, so use it only inside `IN (...)`; `:list IS NULL` does not work for arrays.
+
 **Using Default Values:**
 ```yaml
 parameters:
@@ -546,7 +562,7 @@ parameters:
 
 ### Complete Parameter Examples
 
-#### Example 1: Recently Used Objects *(from object-statistics-dev.yaml)*
+#### Example 1: Recently Used Objects
 
 ```yaml
 tools:
@@ -661,7 +677,7 @@ SQL tools support configurable output formatting to optimize readability and con
 
 The output formatting system provides:
 - **Multiple table styles** for different display contexts
-- **Type-aware column alignment** (numeric right-aligned, text left-aligned)
+- **Column type indicators** in the headers
 - **NULL value handling** with configurable replacements
 - **Row truncation** with clear truncation indicators
 - **Metadata display** including execution time, row counts, and NULL statistics
@@ -684,6 +700,78 @@ The `tableFormat` and `maxDisplayRows` fields are optional. If omitted, the tool
 
 ---
 
+### Fetch-Row Controls (Database Fetch Limits)
+
+> **Note:** These controls affect how many rows are **fetched from the database**, which is distinct from `maxDisplayRows` above (that only truncates the rendered markdown table).
+
+The two fields **compose**: `fetchAllRows` is the pagination *policy* ("keep paging until the result is exhausted"); `rowsToFetch`, when set, is the per-fetch *size* in that mode, or a single-shot row cap when `fetchAllRows` is off.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `rowsToFetch` | integer (≥ 1) | mapepire default (100) | With `fetchAllRows: true`, the number of rows per `fetchMore` call. Without `fetchAllRows`, a single-shot cap on `FETCH FIRST :limit ROWS ONLY` style queries. |
+| `fetchAllRows` | boolean | `false` | When `true`, paginate until the database reports `is_done` or the safety ceiling (`IBMI_PAGINATION_MAX_ROWS`, default 30000) is reached. |
+
+**Three useful combinations:**
+
+| Config | Behavior |
+|---|---|
+| `rowsToFetch: N` alone | Single-shot `execute(N)` — up to N rows returned |
+| `fetchAllRows: true` alone | Paginate, `IBMI_PAGINATION_DEFAULT_PAGE_SIZE` (default 1000) per fetch |
+| `fetchAllRows: true, rowsToFetch: N` | Paginate, **N rows per fetch** — useful for wide rows where the default page is too large |
+
+The per-call row ceiling is controlled by the `IBMI_PAGINATION_MAX_ROWS` env var (default 30000). When a paginated result hits the cap, the server truncates the result set and emits a warning log; the CLI surfaces the truncation in its output footer.
+
+**⚠️ Context-bloat warning:** Large result sets consume LLM context quickly. Prefer `rowsToFetch` with a deliberate small value; only use `fetchAllRows` for small catalogs or when the caller has explicitly requested a full dump.
+
+**Example — lift the 100-row cap for a single call:**
+
+```yaml
+tools:
+  list_customers:
+    source: ibmi
+    description: "List up to 500 customers"
+    rowsToFetch: 500        # lets FETCH FIRST :limit ROWS ONLY actually return 500
+    statement: |
+      SELECT ID, NAME FROM MYLIB.CUSTOMERS
+      FETCH FIRST :limit ROWS ONLY
+    parameters:
+      - name: limit
+        type: integer
+        default: 500
+        min: 1
+        max: 500
+```
+
+**Example — fetch everything (small catalogs only):**
+
+```yaml
+tools:
+  list_all_schemas:
+    source: ibmi
+    description: "List every schema (small catalog)"
+    fetchAllRows: true      # paginates until is_done, bounded by IBMI_PAGINATION_MAX_ROWS
+    statement: |
+      SELECT SCHEMA_NAME FROM QSYS2.SYSSCHEMAS
+      ORDER BY SCHEMA_NAME
+```
+
+**Example — paginate with a custom page size (wide rows):**
+
+```yaml
+tools:
+  export_all_columns:
+    source: ibmi
+    description: "Stream every column of every table in SAMPLE"
+    fetchAllRows: true      # paginate
+    rowsToFetch: 500        # 500 rows per fetchMore call (smaller pages for wider rows)
+    statement: |
+      SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, LENGTH
+      FROM QSYS2.SYSCOLUMNS2
+      WHERE TABLE_SCHEMA = 'SAMPLE'
+```
+
+---
+
 ### Table Format Styles
 
 The `tableFormat` field controls the visual style of result tables. Four styles are available:
@@ -699,17 +787,17 @@ GitHub-flavored markdown table format with column type indicators. Best for docu
 
 **Characteristics:**
 - Uses `|` for column separators
-- Includes `---` header separator with alignment indicators
+- Includes a `---` header separator
 - Column headers include type information: `EMPLOYEE_ID (INTEGER)`
-- Numeric columns automatically right-aligned
+- All columns are left-aligned
 - Most readable in markdown renderers
 
 **Example:**
 ```markdown
 | EMPLOYEE_ID (INTEGER) | FIRST_NAME (VARCHAR) | SALARY (DECIMAL) |
-|----------------------:|:---------------------|------------------:|
-|                000010 | John                 |         75000.00 |
-|                000020 | Alice                |         82500.00 |
+| --------------------- | -------------------- | ---------------- |
+| 000010                | John                 | 75000.00         |
+| 000020                | Alice                | 82500.00         |
 ```
 
 **Use Cases:**
@@ -924,18 +1012,14 @@ tools:
 
 #### Column Type Awareness
 
-Columns are automatically aligned based on database types:
-- **Right-aligned:** INTEGER, DECIMAL, FLOAT, NUMERIC (all numeric types)
-- **Left-aligned:** VARCHAR, CHAR, DATE, TIME, TIMESTAMP (text and temporal types)
-
-Column headers include type information: `SALARY (DECIMAL)`
+Column headers include type information: `SALARY (DECIMAL)`. All columns are left-aligned.
 
 **Example Output:**
 
 ```markdown
-| EMPNO (INTEGER) | FIRSTNME (VARCHAR) |  SALARY (DECIMAL) |
-|----------------:|:-------------------|------------------:|
-|          000010 | John               |          75000.00 |
+| EMPNO (INTEGER) | FIRSTNME (VARCHAR) | SALARY (DECIMAL) |
+| --------------- | ------------------ | ---------------- |
+| 000010          | John               | 75000.00         |
 ```
 
 #### NULL Value Handling
@@ -1636,19 +1720,19 @@ toolsets:
 
 **List available toolsets:**
 ```bash
-npx ibmi-mcp-server --list-toolsets --tools tools/sample/employee-info.yaml
+npx @ibm/ibmi-mcp-server --list-toolsets --tools tools/sample/employee-info.yaml
 ```
 
 **Start server with specific toolsets:**
 ```bash
 # Load only employee information tools
-npx ibmi-mcp-server --tools tools/sample/employee-info.yaml --toolsets employee_information
+npx @ibm/ibmi-mcp-server --tools tools/sample/employee-info.yaml --toolsets employee_information
 
 # Load multiple toolsets
-npx ibmi-mcp-server --tools tools/sample/employee-info.yaml --toolsets employee_information,salary_analysis
+npx @ibm/ibmi-mcp-server --tools tools/sample/employee-info.yaml --toolsets employee_information,salary_analysis
 
 # Load entire directory (all sample tools)
-npx ibmi-mcp-server --tools tools/sample
+npx @ibm/ibmi-mcp-server --tools tools/sample
 ```
 
 ---

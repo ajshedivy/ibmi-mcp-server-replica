@@ -1,0 +1,147 @@
+import { describe, it, expect } from "vitest";
+import {
+  CliConfigSchema,
+  SystemConfigSchema,
+  validateConfig,
+} from "../../src/config/schema.js";
+
+describe("SystemConfigSchema", () => {
+  it("should validate a minimal system config", () => {
+    const result = SystemConfigSchema.safeParse({
+      host: "myhost.com",
+      user: "MYUSER",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.port).toBe(8076);
+      expect(result.data.readOnly).toBe(false);
+      expect(result.data.timeout).toBe(60);
+      expect(result.data.maxRows).toBe(5000);
+      expect(result.data.ignoreUnauthorized).toBe(true);
+    }
+  });
+
+  it("should validate a full system config", () => {
+    const result = SystemConfigSchema.safeParse({
+      description: "Production system",
+      host: "prod400.example.com",
+      port: 8077,
+      user: "SVCACCT",
+      password: "${PROD_PASSWORD}",
+      defaultSchema: "PRODLIB",
+      readOnly: true,
+      confirm: true,
+      timeout: 30,
+      maxRows: 1000,
+      ignoreUnauthorized: false,
+      tools: ["./tools/custom.yaml"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.readOnly).toBe(true);
+      expect(result.data.port).toBe(8077);
+      expect(result.data.tools).toEqual(["./tools/custom.yaml"]);
+    }
+  });
+
+  it("should reject missing host", () => {
+    const result = SystemConfigSchema.safeParse({ user: "TEST" });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject missing user", () => {
+    const result = SystemConfigSchema.safeParse({ host: "myhost.com" });
+    expect(result.success).toBe(false);
+  });
+
+  it("should coerce string port to number", () => {
+    const result = SystemConfigSchema.safeParse({
+      host: "myhost.com",
+      user: "TEST",
+      port: "8077",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.port).toBe(8077);
+    }
+  });
+
+  it("should accept an SSH system with no password", () => {
+    const result = SystemConfigSchema.safeParse({
+      host: "dev.example.com",
+      user: "MYUSER",
+      sshKey: "~/.ssh/id_ed25519",
+      sshHostKeySha256: "SHA256:abc",
+      sshTechnique: "cli",
+      keepSession: false,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject({
+      sshKey: "~/.ssh/id_ed25519",
+      sshTechnique: "cli",
+      keepSession: false,
+    });
+  });
+
+  it("should reject an unknown SSH technique and an empty key", () => {
+    const base = { host: "h", user: "u" };
+    expect(
+      SystemConfigSchema.safeParse({ ...base, sshTechnique: "jdbc" }).success,
+    ).toBe(false);
+    expect(SystemConfigSchema.safeParse({ ...base, sshKey: "" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("CliConfigSchema", () => {
+  it("should validate an empty config", () => {
+    const result = CliConfigSchema.safeParse({});
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.systems).toEqual({});
+    }
+  });
+
+  it("should validate a config with systems", () => {
+    const result = CliConfigSchema.safeParse({
+      default: "dev",
+      systems: {
+        dev: { host: "dev400.com", user: "DEV" },
+        prod: { host: "prod400.com", user: "PROD", readOnly: true },
+      },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.default).toBe("dev");
+      expect(Object.keys(result.data.systems)).toHaveLength(2);
+    }
+  });
+});
+
+describe("validateConfig", () => {
+  it("should pass when default references valid system", () => {
+    const config = CliConfigSchema.parse({
+      default: "dev",
+      systems: { dev: { host: "dev400.com", user: "DEV" } },
+    });
+    expect(validateConfig(config)).toEqual([]);
+  });
+
+  it("should fail when default references non-existent system", () => {
+    const config = CliConfigSchema.parse({
+      default: "missing",
+      systems: { dev: { host: "dev400.com", user: "DEV" } },
+    });
+    const errors = validateConfig(config);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("missing");
+  });
+
+  it("should pass with no default set", () => {
+    const config = CliConfigSchema.parse({
+      systems: { dev: { host: "dev400.com", user: "DEV" } },
+    });
+    expect(validateConfig(config)).toEqual([]);
+  });
+});

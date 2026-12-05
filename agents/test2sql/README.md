@@ -17,7 +17,7 @@ A natural language to SQL agent for IBM i (Db2 for i) databases. Ask questions i
 
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/) (recommended) or pip
-- Running IBM i MCP Server (see [server setup](../../server/README.md))
+- Running IBM i MCP Server (see [server setup](../../packages/server/README.md))
 - Anthropic API key
 
 ## Quick Start
@@ -28,7 +28,7 @@ Make sure the MCP server is running on `http://127.0.0.1:3010`:
 
 ```bash
 cd ibmi-mcp-server/
-IBMI_ENABLE_EXECUTE_SQL=true npx -y @ibm/ibmi-mcp-server@latest --transport http --tools tools/developer/text2sql.yaml
+npx -y @ibm/ibmi-mcp-server@latest --transport http --builtin-tools --tools tools/developer/text2sql.yaml
 ```
 
 ### 2. Set Up Environment
