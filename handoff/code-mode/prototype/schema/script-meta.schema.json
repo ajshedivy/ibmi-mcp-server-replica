@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ibm.github.io/ibmi-mcp-server/schemas/script-meta.schema.json",
+  "title": "ibmi script meta",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "whenToUse": { "type": "string", "maxLength": 400 },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": { "title": { "type": "string" }, "detail": { "type": "string" } }
+      }
+    },
+    "args": { "type": "object", "description": "JSON Schema of the argument" },
+    "returns": { "type": "object", "description": "JSON Schema of the return value" },
+    "systems": { "enum": ["one", "many"], "default": "one" },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statements": { "type": "integer", "minimum": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "seconds": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

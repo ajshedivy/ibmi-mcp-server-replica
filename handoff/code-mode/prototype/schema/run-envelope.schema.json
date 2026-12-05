@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ibm.github.io/ibmi-mcp-server/schemas/run-envelope.schema.json",
+  "title": "ibmi run result",
+  "type": "object",
+  "required": ["ok", "script", "run", "evidence", "artifacts", "warnings", "budget"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "script": {
+      "type": "object",
+      "required": ["name", "sha256", "path"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "path": { "type": "string" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "elapsed_ms", "resumedFrom"],
+      "properties": {
+        "id": { "type": "string" },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "resumedFrom": { "type": ["string", "null"] }
+      }
+    },
+    "result": { "description": "What the script returned. Present when ok is true." },
+    "error": { "$ref": "#/$defs/error" },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/call" } },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artifact", "path", "rows", "columns"],
+        "properties": {
+          "artifact": { "type": "string" },
+          "path": { "type": "string" },
+          "rows": { "type": "integer" },
+          "columns": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "budget": {
+      "type": "object",
+      "required": ["statements", "rows", "seconds"],
+      "additionalProperties": { "$ref": "#/$defs/meter" }
+    }
+  },
+  "oneOf": [
+    { "properties": { "ok": { "const": true } }, "required": ["result"], "not": { "required": ["error"] } },
+    { "properties": { "ok": { "const": false } }, "required": ["error"], "not": { "required": ["result"] } }
+  ],
+  "$defs": {
+    "meter": {
+      "type": "object",
+      "required": ["total", "spent"],
+      "properties": { "total": { "type": "number" }, "spent": { "type": "number" } }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "ref": { "type": "string", "description": "The call that failed, when one did" },
+        "at": { "type": "object", "properties": { "line": { "type": "integer" } } }
+      }
+    },
+    "call": {
+      "type": "object",
+      "required": ["ref", "phase", "label", "kind", "system"],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^q[0-9]+$" },
+        "phase": { "type": ["string", "null"] },
+        "label": { "type": "string" },
+        "kind": { "enum": ["sql", "tool", "db", "ddl"] },
+        "system": { "type": "string" },
+        "tool": { "type": "string" },
+        "statement": { "type": "string", "description": "The SQL as sent, with parameter markers" },
+        "params": {},
+        "rows": { "type": "integer" },
+        "truncated": { "type": "boolean" },
+        "elapsed_ms": { "type": "integer" },
+        "cached": { "type": "boolean" },
+        "ran_at": { "type": "string", "description": "When the system answered. On a cached call, the time of the first run." },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    }
+  }
+}
