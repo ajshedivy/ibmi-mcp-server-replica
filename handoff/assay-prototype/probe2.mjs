@@ -1,0 +1,12 @@
+import { DuckDBInstance } from "@duckdb/node-api";
+import { rmSync, existsSync } from "node:fs";
+const t = async (label, fn) => { try { console.log("OK  ", label, "=>", JSON.stringify(await fn())?.slice(0, 300)); } catch (e) { console.log("ERR ", label, "=>", String(e.message).slice(0, 260)); } };
+rmSync("leak.csv", { force: true });
+const ro = await DuckDBInstance.create("p.duckdb", { access_mode: "READ_ONLY", enable_external_access: "false" }); const c = await ro.connect();
+await t("ro + no external access: copy to file", async () => { await c.run("COPY (SELECT 1 AS a) TO 'leak.csv'"); return "written=" + existsSync("leak.csv"); });
+await t("ro: read", async () => (await c.runAndReadAll("select count(*) c from t")).getRowObjectsJson());
+await t("open RW while RO open", async () => { const w = await DuckDBInstance.create("p.duckdb"); const d = await w.connect(); await d.run("BEGIN"); const r = (await d.runAndReadAll("UPDATE t SET name='w' WHERE id=1 RETURNING name")).getRowObjectsJson(); await d.run("ROLLBACK"); d.closeSync(); return r; });
+await t("two connections in parallel", async () => { const a = await ro.connect(), b = await ro.connect(); const r = await Promise.all([a.runAndReadAll("select 1 x"), b.runAndReadAll("select 2 x")]); return r.map((x) => x.getRowObjectsJson()); });
+await t("same connection in parallel", async () => { const r = await Promise.all([c.runAndReadAll("select 1 x"), c.runAndReadAll("select 2 x")]); return r.map((x) => x.getRowObjectsJson()); });
+await t("explain json est", async () => JSON.parse((await c.runAndReadAll("EXPLAIN (FORMAT JSON) SELECT * FROM t WHERE id > 1")).getRows()[0][1])[0].extra_info);
+await t("info schema keys", async () => (await c.runAndReadAll("select constraint_type, constraint_column_names, referenced_table, referenced_column_names from duckdb_constraints() where table_name='t'")).getRowObjectsJson());

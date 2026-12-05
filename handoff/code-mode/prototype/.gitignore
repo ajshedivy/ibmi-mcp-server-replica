@@ -1,0 +1,4 @@
+node_modules/
+runs/
+out-*.json
+scripts/_*.ts

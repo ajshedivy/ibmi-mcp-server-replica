@@ -1,0 +1,77 @@
+seeded {"regions":5,"customers":2000,"orders":20000,"order_lines":60000} into sqlite 3.54.1, duckdb v2.0.1, postgresql 19.0 in 6843 ms
+
+== (a) one script file, unmodified, on three engines
+  lite: exit 0, 60 region-months, first {"region":"Central","month":"2025-01","orders":148,"revenue":"111447.48"}, top {"id":1428,"name":"Customer 1428","revenue":"12151.22"}
+    sent: SELECT r.name AS region, strftime('%Y-%m', o.order_date) AS month, COUNT(DISTINCT o.id) AS orders, printf('%.2f', SUM(l.amount)) AS revenue FROM order...
+  duck: exit 0, 60 region-months, first {"region":"Central","month":"2025-01","orders":148,"revenue":"111447.48"}, top {"id":1428,"name":"Customer 1428","revenue":"12151.22"}
+    sent: SELECT r.name AS region, strftime(o.order_date, '%Y-%m') AS month, COUNT(DISTINCT o.id) AS orders, CAST(SUM(l.amount) AS DECIMAL(38, 2)) AS revenue FR...
+  pg: exit 0, 60 region-months, first {"region":"Central","month":"2025-01","orders":148,"revenue":"111447.48"}, top {"id":1428,"name":"Customer 1428","revenue":"12151.22"}
+    sent: SELECT r.name AS region, to_char(o.order_date, 'YYYY-MM') AS month, COUNT(DISTINCT o.id) AS orders, CAST(SUM(l.amount) AS DECIMAL(38, 2)) AS revenue F...
+PASS (a) the three results are identical :: byRegion {"Central":"1463915.10","East":"1619740.69","North":"1300494.52","South":"1530335.57","West":"1587669.66"}
+  portable text of q1: SELECT r.name AS region, {bucket month {id o.order_date}} AS month, COUNT(DISTINCT o.id) AS orders, {decimal SUM(l.amount) 2} AS revenue FROM order_lines l JOIN orders o ...
+  the same question written in one dialect (date_trunc, plain SUM):
+    lite: OTHER: no such function: date_trunc
+    duck: {"month":"2025-01-01 00:00:00","revenue":"599152.78"}
+    pg: {"month":"2025-01-01 00:00:00+00","revenue":"599152.78"}
+PASS (a2) finding: without fragments the three engines disagree
+
+== (b) describe() catches a misspelled column before anything runs
+PASS (b) lite: UNKNOWN_COLUMN with the real columns, nothing executed :: exit 3, sqlstate none, position none, candidates from catalog: ["orders.id","orders.customer_id","orders.order_date","orders.status"], engine said: no such column: order_dat
+PASS (b) duck: UNKNOWN_COLUMN with the real columns, nothing executed :: exit 3, sqlstate none, position 12, candidates from engine+catalog: ["order_date","customer_id","id","orders.id","orders.customer_id","orders.order_date","orders.status"], engine said: Binder Error: Referenced column "order_dat" not found in FROM clause!
+PASS (b) pg: UNKNOWN_COLUMN with the real columns, nothing executed :: exit 3, sqlstate 42703, position 12, candidates from engine+catalog: ["orders.order_date","orders.id","orders.customer_id","orders.status"], engine said: column "order_dat" does not exist
+  describe() of a valid statement (types before any row is read):
+    lite: id:integer[INTEGER], order_date:date[DATE], total:unknown[null], line_count:unknown[null]
+    duck: id:integer[INTEGER], order_date:date[DATE], total:decimal(2)[DECIMAL(38,2)], line_count:integer[BIGINT]
+    pg: id:integer[integer], order_date:date[date], total:decimal[numeric], line_count:integer[bigint]
+
+== (c) writes that a keyword or prefix check would miss
+  statement 1: /* monthly report */ WITH k AS (SELECT 1 AS id) UPDATE order_lines SET quantity = 0 WHERE id IN (SELECT id FROM k)
+    allow-list on the first word lets it through: false; deny-list on the first word lets it through: true
+  statement 2: WITH gone AS (DELETE FROM order_lines WHERE id = 1 RETURNING id) SELECT COUNT(*) AS n FROM gone
+    allow-list on the first word lets it through: true; deny-list on the first word lets it through: true
+PASS (c) lite: statement 1 refused by the engine's read-only connection, inside parallel() :: exit 4, READ_ONLY: attempt to write a readonly database
+PASS (c) lite: statement 2 is not valid syntax on this engine :: exit 3, SYNTAX: near "DELETE": syntax error
+PASS (c) duck: statement 1 refused by the engine's read-only connection, inside parallel() :: exit 4, READ_ONLY: Invalid Input Error: Cannot execute statement of type "EXECUTE" on database "shop" which is attached in read-only mode!
+PASS (c) duck: statement 2 refused by the read-only connection :: exit 4, READ_ONLY: Invalid Input Error: Cannot execute statement of type "EXECUTE" on database "shop" which is attached in read-only mode!
+PASS (c) pg: statement 1 refused by the engine's read-only transaction, inside parallel() :: exit 4, READ_ONLY 25006: cannot execute UPDATE in a read-only transaction
+PASS (c) pg: statement 2 refused by the read-only transaction :: exit 4, READ_ONLY 25006: cannot execute SELECT in a read-only transaction
+PASS (c) the data is unchanged on all three engines :: [{"n":60000,"q":300390}]
+
+== (d) a join across two sources through the workspace
+PASS (d) rows loaded via the host: the result equals the single-engine answer of (a) :: rows into the workspace 9876, rows into the sandbox 65 (4597 bytes), rows fetched from the sources 9876 (644646 bytes), envelope 7778 bytes, result 4787 bytes, 451 ms
+    evidence: q1 load pg "SELECT c.id, c.name, r.name AS region FROM custo" rows=2000 -> local.customers | q2 load lite "SELECT o.customer_id, strftime('%Y-%m', o.order_" rows=7876 -> local.revenue | q3 sql local "join: region and month" rows=60 | q4 sql local "join: top 5" rows=5
+PASS (d) rows loaded via the sandbox: the result equals the single-engine answer of (a) :: rows into the workspace 9876, rows into the sandbox 9941 (649243 bytes), rows fetched from the sources 9876 (644646 bytes), envelope 7982 bytes, result 4787 bytes, 566 ms
+PASS (d) rows cut at the default limit of 5000 are refused by local.table instead of giving a wrong join :: exit 1, SCRIPT_ERROR: Error: local.table("revenue"): these 5000 rows were cut at the row limit, so the table would be incomplete. Pass the query itself (not awaited), or raise its limit with .opts({ limit })
+
+== (e) propose, then apply with and without approval
+PASS (e) lite: propose reports the change and leaves the data alone :: affected 149, token chg_8422c9c65363, before {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":4,"amount":"423.12"}, after {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":5,"amount":"423.12"}, sum(quantity) 762 -> 762
+PASS (e) lite: apply without approval fails :: exit 7, APPROVAL_REQUIRED: change chg_8422c9c65363 is not approved: start the run with approval of this token
+PASS (e) lite: apply with the approved token commits :: committed 149 rows, sum(quantity) 762 -> 911, changes [{"token":"chg_8422c9c65363","source":"lite","verb":"UPDATE","table":"order_lines","affected":149,"applied":true}]
+PASS (e) duck: propose reports the change and leaves the data alone :: affected 149, token chg_b22d3cdda7e8, before {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":4,"amount":"423.12"}, after {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":5,"amount":"423.12"}, sum(quantity) 762 -> 762
+PASS (e) duck: apply without approval fails :: exit 7, APPROVAL_REQUIRED: change chg_b22d3cdda7e8 is not approved: start the run with approval of this token
+PASS (e) duck: apply with the approved token commits :: committed 149 rows, sum(quantity) 762 -> 911, changes [{"token":"chg_b22d3cdda7e8","source":"duck","verb":"UPDATE","table":"order_lines","affected":149,"applied":true}]
+PASS (e) pg: propose reports the change and leaves the data alone :: affected 149, token chg_b3309febb301, before {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":4,"amount":"423.12"}, after {"id":74,"order_id":19546,"sku":"SKU-0042","quantity":5,"amount":"423.12"}, sum(quantity) 762 -> 762
+PASS (e) pg: apply without approval fails :: exit 7, APPROVAL_REQUIRED: change chg_b3309febb301 is not approved: start the run with approval of this token
+PASS (e) pg: apply with the approved token commits :: committed 149 rows, sum(quantity) 762 -> 911, changes [{"token":"chg_b3309febb301","source":"pg","verb":"UPDATE","table":"order_lines","affected":149,"applied":true}]
+    lite: propose UPDATE on orders (referenced by order_lines): ok, affected 3
+    duck: propose UPDATE on orders (referenced by order_lines): OTHER: Constraint Error: Violates foreign key constraint because key "order_id: 1" is still referenced by a foreign key in a different table. If this is an unexpected constraint violation, please refer to our foreign key limitations in the documentation
+    pg: propose UPDATE on orders (referenced by order_lines): ok, affected 3
+
+== (f) explain() and a limit on estimated rows
+PASS (f) lite: the engine has no row estimate, explain() returns null and the gate does not apply :: exit 0, rows read 10
+PASS (f) duck: estimate 60149 rows (actual 60000); maxEstimatedRows 1000 refuses the statement before it runs :: exit 6, ESTIMATE_EXCEEDED: the optimizer expects 60149 rows; this run allows 1000. The statement was not run
+PASS (f) pg: estimate 60543 rows (actual 60000); maxEstimatedRows 1000 refuses the statement before it runs :: exit 6, ESTIMATE_EXCEEDED: the optimizer expects 60543 rows; this run allows 1000. The statement was not run
+
+== (g) types generated from the catalog
+PASS (g) catalog rows have the same shape and the same portable content on the three engines :: {"tables":[["customers","table"],["order_lines","table"],["orders","table"],["regions","table"]],"columns":[["id",1,"integer",false,true],["customer_id",2,"integer",false,false],["order_date",3,"date",false,false],["status",4,"text",false,false]],"keys":[["primary",["id"],null],["foreign",["customer_id"],["customers",["id"]]]]}
+    what differs: schema names {"lite":"main","duck":"main","pg":"public"}, row estimates {"lite":null,"duck":20000,"pg":20000}, native types of orders.order_date {"lite":"DATE","duck":"DATE","pg":"date"}
+PASS (g) tsc --strict accepts the demo scripts against script.d.ts and the generated tables.d.ts
+PASS (g) tsc --strict rejects a script that reads a column that does not exist :: scripts-bad/bad.ts(4,28): error TS2551: Property 'order_dat' does not exist on type 'OrdersRow'. Did you mean 'order_date'?
+
+== (h) script (a), per engine
+    lite: 2 statements in one run, 138 ms, 65 rows fetched (4597 bytes), envelope 6981 bytes, of which result 4787 bytes; as single statements: 2 round trips
+    duck: 2 statements in one run, 35 ms, 65 rows fetched (4597 bytes), envelope 6996 bytes, of which result 4787 bytes; as single statements: 2 round trips
+    pg: 2 statements in one run, 146 ms, 65 rows fetched (4597 bytes), envelope 7000 bytes, of which result 4787 bytes; as single statements: 2 round trips
+
+== resume by content
+PASS (r) pg: a resumed run sends nothing and returns the same result :: statements sent 0, cached 2/2

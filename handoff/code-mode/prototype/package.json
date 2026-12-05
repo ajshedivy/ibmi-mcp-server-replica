@@ -1,0 +1,19 @@
+{
+  "name": "ibmi-code-mode-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spike of `ibmi run`. Runs against a fake executor; no IBM i is involved.",
+  "scripts": {
+    "demo": "node runtime/demo.mjs",
+    "validate": "node runtime/validate.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "quickjs-emscripten": "^0.32.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
