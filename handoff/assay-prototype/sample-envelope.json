@@ -1,0 +1,471 @@
+{
+  "ok": true,
+  "script": {
+    "name": "revenue-by-region",
+    "sha256": "bfe3fc05ac7b320f9e155ac1dff5dba49b053ca2d4e5be7403d1b68ceca085ce",
+    "path": "/home/user/ibmi-mcp-server-replica/handoff/assay-prototype/runs/run_6e49ada1/script.ts"
+  },
+  "run": {
+    "id": "run_6e49ada1",
+    "elapsed_ms": 146,
+    "resumed_from": null
+  },
+  "result": {
+    "year": 2025,
+    "byRegion": {
+      "Central": "1463915.10",
+      "East": "1619740.69",
+      "North": "1300494.52",
+      "South": "1530335.57",
+      "West": "1587669.66"
+    },
+    "byMonth": [
+      {
+        "region": "Central",
+        "month": "2025-01",
+        "orders": 148,
+        "revenue": "111447.48"
+      },
+      {
+        "region": "Central",
+        "month": "2025-02",
+        "orders": 137,
+        "revenue": "110900.78"
+      },
+      {
+        "region": "Central",
+        "month": "2025-03",
+        "orders": 152,
+        "revenue": "125760.19"
+      },
+      {
+        "region": "Central",
+        "month": "2025-04",
+        "orders": 157,
+        "revenue": "123967.41"
+      },
+      {
+        "region": "Central",
+        "month": "2025-05",
+        "orders": 156,
+        "revenue": "130903.44"
+      },
+      {
+        "region": "Central",
+        "month": "2025-06",
+        "orders": 144,
+        "revenue": "114547.12"
+      },
+      {
+        "region": "Central",
+        "month": "2025-07",
+        "orders": 156,
+        "revenue": "123214.39"
+      },
+      {
+        "region": "Central",
+        "month": "2025-08",
+        "orders": 154,
+        "revenue": "117801.28"
+      },
+      {
+        "region": "Central",
+        "month": "2025-09",
+        "orders": 157,
+        "revenue": "121148.44"
+      },
+      {
+        "region": "Central",
+        "month": "2025-10",
+        "orders": 164,
+        "revenue": "141911.26"
+      },
+      {
+        "region": "Central",
+        "month": "2025-11",
+        "orders": 146,
+        "revenue": "102677.99"
+      },
+      {
+        "region": "Central",
+        "month": "2025-12",
+        "orders": 181,
+        "revenue": "139635.32"
+      },
+      {
+        "region": "East",
+        "month": "2025-01",
+        "orders": 171,
+        "revenue": "143229.42"
+      },
+      {
+        "region": "East",
+        "month": "2025-02",
+        "orders": 175,
+        "revenue": "141577.89"
+      },
+      {
+        "region": "East",
+        "month": "2025-03",
+        "orders": 197,
+        "revenue": "157272.11"
+      },
+      {
+        "region": "East",
+        "month": "2025-04",
+        "orders": 174,
+        "revenue": "141410.53"
+      },
+      {
+        "region": "East",
+        "month": "2025-05",
+        "orders": 184,
+        "revenue": "140554.88"
+      },
+      {
+        "region": "East",
+        "month": "2025-06",
+        "orders": 159,
+        "revenue": "115783.54"
+      },
+      {
+        "region": "East",
+        "month": "2025-07",
+        "orders": 182,
+        "revenue": "136005.86"
+      },
+      {
+        "region": "East",
+        "month": "2025-08",
+        "orders": 163,
+        "revenue": "125244.23"
+      },
+      {
+        "region": "East",
+        "month": "2025-09",
+        "orders": 153,
+        "revenue": "127726.10"
+      },
+      {
+        "region": "East",
+        "month": "2025-10",
+        "orders": 171,
+        "revenue": "139088.96"
+      },
+      {
+        "region": "East",
+        "month": "2025-11",
+        "orders": 143,
+        "revenue": "108917.92"
+      },
+      {
+        "region": "East",
+        "month": "2025-12",
+        "orders": 178,
+        "revenue": "142929.25"
+      },
+      {
+        "region": "North",
+        "month": "2025-01",
+        "orders": 115,
+        "revenue": "79460.60"
+      },
+      {
+        "region": "North",
+        "month": "2025-02",
+        "orders": 122,
+        "revenue": "107140.71"
+      },
+      {
+        "region": "North",
+        "month": "2025-03",
+        "orders": 146,
+        "revenue": "109395.50"
+      },
+      {
+        "region": "North",
+        "month": "2025-04",
+        "orders": 113,
+        "revenue": "82535.77"
+      },
+      {
+        "region": "North",
+        "month": "2025-05",
+        "orders": 147,
+        "revenue": "114102.29"
+      },
+      {
+        "region": "North",
+        "month": "2025-06",
+        "orders": 131,
+        "revenue": "105170.07"
+      },
+      {
+        "region": "North",
+        "month": "2025-07",
+        "orders": 163,
+        "revenue": "128869.44"
+      },
+      {
+        "region": "North",
+        "month": "2025-08",
+        "orders": 150,
+        "revenue": "118420.71"
+      },
+      {
+        "region": "North",
+        "month": "2025-09",
+        "orders": 145,
+        "revenue": "106052.31"
+      },
+      {
+        "region": "North",
+        "month": "2025-10",
+        "orders": 157,
+        "revenue": "124215.22"
+      },
+      {
+        "region": "North",
+        "month": "2025-11",
+        "orders": 131,
+        "revenue": "111314.96"
+      },
+      {
+        "region": "North",
+        "month": "2025-12",
+        "orders": 132,
+        "revenue": "113816.94"
+      },
+      {
+        "region": "South",
+        "month": "2025-01",
+        "orders": 161,
+        "revenue": "121201.03"
+      },
+      {
+        "region": "South",
+        "month": "2025-02",
+        "orders": 144,
+        "revenue": "124831.26"
+      },
+      {
+        "region": "South",
+        "month": "2025-03",
+        "orders": 172,
+        "revenue": "128668.66"
+      },
+      {
+        "region": "South",
+        "month": "2025-04",
+        "orders": 151,
+        "revenue": "118840.95"
+      },
+      {
+        "region": "South",
+        "month": "2025-05",
+        "orders": 156,
+        "revenue": "122875.54"
+      },
+      {
+        "region": "South",
+        "month": "2025-06",
+        "orders": 160,
+        "revenue": "117131.88"
+      },
+      {
+        "region": "South",
+        "month": "2025-07",
+        "orders": 145,
+        "revenue": "112649.92"
+      },
+      {
+        "region": "South",
+        "month": "2025-08",
+        "orders": 186,
+        "revenue": "160461.82"
+      },
+      {
+        "region": "South",
+        "month": "2025-09",
+        "orders": 166,
+        "revenue": "131833.31"
+      },
+      {
+        "region": "South",
+        "month": "2025-10",
+        "orders": 158,
+        "revenue": "120695.89"
+      },
+      {
+        "region": "South",
+        "month": "2025-11",
+        "orders": 162,
+        "revenue": "123896.26"
+      },
+      {
+        "region": "South",
+        "month": "2025-12",
+        "orders": 182,
+        "revenue": "147249.05"
+      },
+      {
+        "region": "West",
+        "month": "2025-01",
+        "orders": 172,
+        "revenue": "143814.25"
+      },
+      {
+        "region": "West",
+        "month": "2025-02",
+        "orders": 155,
+        "revenue": "112529.67"
+      },
+      {
+        "region": "West",
+        "month": "2025-03",
+        "orders": 185,
+        "revenue": "144388.97"
+      },
+      {
+        "region": "West",
+        "month": "2025-04",
+        "orders": 176,
+        "revenue": "142692.62"
+      },
+      {
+        "region": "West",
+        "month": "2025-05",
+        "orders": 153,
+        "revenue": "126409.16"
+      },
+      {
+        "region": "West",
+        "month": "2025-06",
+        "orders": 143,
+        "revenue": "117440.25"
+      },
+      {
+        "region": "West",
+        "month": "2025-07",
+        "orders": 168,
+        "revenue": "136969.36"
+      },
+      {
+        "region": "West",
+        "month": "2025-08",
+        "orders": 162,
+        "revenue": "131201.69"
+      },
+      {
+        "region": "West",
+        "month": "2025-09",
+        "orders": 165,
+        "revenue": "134555.82"
+      },
+      {
+        "region": "West",
+        "month": "2025-10",
+        "orders": 172,
+        "revenue": "144402.35"
+      },
+      {
+        "region": "West",
+        "month": "2025-11",
+        "orders": 157,
+        "revenue": "131640.32"
+      },
+      {
+        "region": "West",
+        "month": "2025-12",
+        "orders": 155,
+        "revenue": "121625.20"
+      }
+    ],
+    "top5": [
+      {
+        "id": 1428,
+        "name": "Customer 1428",
+        "revenue": "12151.22"
+      },
+      {
+        "id": 21,
+        "name": "Customer 0021",
+        "revenue": "11690.62"
+      },
+      {
+        "id": 137,
+        "name": "Customer 0137",
+        "revenue": "11565.37"
+      },
+      {
+        "id": 1584,
+        "name": "Customer 1584",
+        "revenue": "11190.32"
+      },
+      {
+        "id": 1498,
+        "name": "Customer 1498",
+        "revenue": "10535.74"
+      }
+    ],
+    "evidence": {
+      "byMonth": "q1",
+      "top5": "q2"
+    }
+  },
+  "evidence": [
+    {
+      "ref": "q1",
+      "phase": "Aggregate",
+      "label": "revenue by region and month",
+      "kind": "sql",
+      "source": "pg",
+      "statement": "SELECT r.name AS region, to_char(o.order_date, 'YYYY-MM') AS month, COUNT(DISTINCT o.id) AS orders, CAST(SUM(l.amount) AS DECIMAL(38, 2)) AS revenue FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id JOIN regions r ON r.id = c.region_id WHERE o.order_date >= $1 AND o.order_date < $2 GROUP BY 1, 2 ORDER BY 1, 2",
+      "portable": "SELECT r.name AS region, {bucket month {id o.order_date}} AS month, COUNT(DISTINCT o.id) AS orders, {decimal SUM(l.amount) 2} AS revenue FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id JOIN regions r ON r.id = c.region_id WHERE o.order_date >= ? AND o.order_date < ? GROUP BY 1, 2 ORDER BY 1, 2",
+      "params": [
+        "2025-01-01",
+        "2026-01-01"
+      ],
+      "rows": 60,
+      "truncated": false,
+      "elapsed_ms": 108,
+      "cached": false,
+      "ran_at": "2026-12-05T04:46:57.788Z"
+    },
+    {
+      "ref": "q2",
+      "phase": "Aggregate",
+      "label": "top 5 customers",
+      "kind": "sql",
+      "source": "pg",
+      "statement": "SELECT c.id, c.name, CAST(SUM(l.amount) AS DECIMAL(38, 2)) AS revenue FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE o.order_date >= $1 AND o.order_date < $2 GROUP BY c.id, c.name ORDER BY SUM(l.amount) DESC, c.id LIMIT 5",
+      "portable": "SELECT c.id, c.name, {decimal SUM(l.amount) 2} AS revenue FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE o.order_date >= ? AND o.order_date < ? GROUP BY c.id, c.name ORDER BY SUM(l.amount) DESC, c.id {limit 5}",
+      "params": [
+        "2025-01-01",
+        "2026-01-01"
+      ],
+      "rows": 5,
+      "truncated": false,
+      "elapsed_ms": 139,
+      "cached": false,
+      "ran_at": "2026-12-05T04:46:57.819Z"
+    }
+  ],
+  "changes": [],
+  "artifacts": [],
+  "warnings": [],
+  "budget": {
+    "statements": {
+      "total": 200,
+      "spent": 2
+    },
+    "rows": {
+      "total": 200000,
+      "spent": 65
+    },
+    "seconds": {
+      "total": 120,
+      "spent": 0.146
+    }
+  }
+}

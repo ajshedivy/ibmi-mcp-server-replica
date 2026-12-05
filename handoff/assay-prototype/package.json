@@ -1,0 +1,20 @@
+{
+  "name": "assay-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1",
+    "@electric-sql/pglite": "^0.6.1",
+    "quickjs-emscripten": "^0.32.0"
+  },
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.17"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+data/
+runs/
+*.duckdb
+*.sqlite
+leak.csv
+tsconfig.json
+tsconfig.bad.json
+types/tables.d.ts
+scripts-bad/
